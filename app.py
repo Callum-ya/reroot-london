@@ -1,5 +1,4 @@
 
-
 from pathlib import Path
 
 import folium
@@ -13,24 +12,47 @@ from routing import dijkstra
 
 st.set_page_config(page_title="ReRoot London", layout="wide")
 
-DATA_FILE = Path(__file__).resolve().parent / "data" / "new_cross_walk.graphml"
+DATA_FILE = (
+    Path(__file__).resolve().parent
+    / "data" / "new_cross_canopy.graphml"
+)
+
+GREEN_PENALTY = 10.0
+
+# Our first successful example
+EXAMPLE_START = (51.4812563, -0.0300462)
+EXAMPLE_END = (51.4667585, -0.040992)
 
 
 @st.cache_resource
-def load_graph():
-    """Load the network once and reuse it."""
-    return ox.io.load_graphml(DATA_FILE)
+def load_network():
+    graph = ox.io.load_graphml(
+        DATA_FILE,
+        edge_dtypes={"canopy_fraction": float}
+    )
+
+    # Calculate environmental routing costs
+    for _, _, _, edge in graph.edges(keys=True, data=True):
+        length = float(edge["length"])
+        canopy = float(edge["canopy_fraction"])
+
+        edge["green_cost"] = length * (
+            1 + GREEN_PENALTY * (1 - canopy)
+        )
+
+    return graph
 
 
-graph = load_graph()
+graph = load_network()
 
-# Remember route information between interactions
 defaults = {
     "start": None,
     "end": None,
     "last_click": None,
-    "route_lines": [],
-    "distance": None,
+    "short_lines": [],
+    "green_lines": [],
+    "short_stats": None,
+    "green_stats": None,
     "route_error": None
 }
 
@@ -39,15 +61,105 @@ for key, value in defaults.items():
         st.session_state[key] = value
 
 
-def clear_route():
-    """Reset the selected locations and calculated route."""
-    for key, value in defaults.items():
-        st.session_state[key] = value
+def route_details(route, weight):
+    """Return route geometry, distance and canopy coverage."""
+
+    edges = ox.routing.route_to_gdf(
+        graph, route, weight=weight
+    )
+
+    lengths = edges["length"].astype(float)
+    canopy = edges["canopy_fraction"].astype(float)
+
+    distance = float(lengths.sum())
+
+    coverage = (
+        float((lengths * canopy).sum() / distance)
+        if distance > 0 else 0.0
+    )
+
+    lines = []
+
+    for geometry in edges.geometry:
+        segments = (
+            geometry.geoms
+            if geometry.geom_type == "MultiLineString"
+            else [geometry]
+        )
+
+        for segment in segments:
+            lines.append([
+                [lat, lon]
+                for lon, lat in segment.coords
+            ])
+
+    return {
+        "distance": distance,
+        "canopy": coverage,
+        "lines": lines
+    }
+
+
+def calculate_routes():
+    """Calculate and compare both routes."""
+
+    start = st.session_state.start
+    end = st.session_state.end
+
+    if start is None or end is None:
+        return
+
+    st.session_state.route_error = None
+
+    try:
+        start_node = ox.distance.nearest_nodes(
+            graph, X=start[1], Y=start[0]
+        )
+
+        end_node = ox.distance.nearest_nodes(
+            graph, X=end[1], Y=end[0]
+        )
+
+        if start_node == end_node:
+            raise ValueError("Choose two different locations.")
+
+        shortest, _ = dijkstra(
+            graph, start_node, end_node, weight="length"
+        )
+
+        greener, _ = dijkstra(
+            graph, start_node, end_node, weight="green_cost"
+        )
+
+        short = route_details(shortest, "length")
+        green = route_details(greener, "green_cost")
+
+        st.session_state.short_lines = short["lines"]
+        st.session_state.green_lines = green["lines"]
+
+        st.session_state.short_stats = short
+        st.session_state.green_stats = green
+
+    except (nx.NetworkXNoPath, nx.NodeNotFound, ValueError) as error:
+        st.session_state.route_error = str(error)
+
+
+def reset_route():
+    for key in defaults:
+        st.session_state[key] = (
+            [] if key in ("short_lines", "green_lines")
+            else None
+        )
+
+
+def load_example():
+    st.session_state.start = EXAMPLE_START
+    st.session_state.end = EXAMPLE_END
+    st.session_state.last_click = None
+    calculate_routes()
 
 
 def on_map_click():
-    """Process a map click before the interface rerenders."""
-
     data = st.session_state.get("route_map") or {}
     clicked = data.get("last_clicked")
 
@@ -64,95 +176,110 @@ def on_map_click():
 
     st.session_state.last_click = point
 
-    # First click, or start a new route after two points
     if st.session_state.start is None or st.session_state.end is not None:
         st.session_state.start = point
         st.session_state.end = None
-        st.session_state.route_lines = []
-        st.session_state.distance = None
-        st.session_state.route_error = None
-        return
-
-    # Second click: calculate the route once
-    st.session_state.end = point
-
-    try:
-        start = st.session_state.start
-        end = st.session_state.end
-
-        start_node = ox.distance.nearest_nodes(
-            graph, X=start[1], Y=start[0]
-        )
-
-        end_node = ox.distance.nearest_nodes(
-            graph, X=end[1], Y=end[0]
-        )
-
-        route, distance = dijkstra(
-            graph, start_node, end_node
-        )
-
-        # Prepare the street geometry only once
-        route_lines = []
-
-        if len(route) > 1:
-            edges = ox.routing.route_to_gdf(graph, route)
-
-            for geometry in edges.geometry:
-                segments = (
-                    geometry.geoms
-                    if geometry.geom_type == "MultiLineString"
-                    else [geometry]
-                )
-
-                for segment in segments:
-                    coords = [
-                        [lat, lon]
-                        for lon, lat in segment.coords
-                    ]
-                    route_lines.append(coords)
-
-        st.session_state.route_lines = route_lines
-        st.session_state.distance = distance
+        st.session_state.short_lines = []
+        st.session_state.green_lines = []
+        st.session_state.short_stats = None
+        st.session_state.green_stats = None
         st.session_state.route_error = None
 
-    except (nx.NetworkXNoPath, nx.NodeNotFound, ValueError) as error:
-        st.session_state.route_error = str(error)
+    else:
+        st.session_state.end = point
+        calculate_routes()
 
+
+# ----------------------------------
+# Interface
+# ----------------------------------
 
 st.title("🌳 ReRoot London")
-st.caption("Interactive pedestrian routing — New Cross")
+st.caption("Find greener walking routes through New Cross")
 
 with st.sidebar:
     st.header("Route Planner")
 
+    st.button(
+        "Try greener route example",
+        on_click=load_example
+    )
+
+    st.button(
+        "Clear route",
+        on_click=reset_route
+    )
+
     if st.session_state.start is None:
-        st.info("Select a starting point.")
+        st.info("Click to select your starting point.")
     elif st.session_state.end is None:
-        st.info("Now select your destination.")
+        st.info("Click to select your destination.")
     else:
-        st.success("Route selected.")
+        st.success("Both routes calculated!")
 
-    st.button("Clear Route", on_click=clear_route)
+    short = st.session_state.short_stats
+    green = st.session_state.green_stats
 
-    if st.session_state.distance is not None:
-        distance = st.session_state.distance
-        st.metric("Distance", f"{distance:.0f} m")
-        st.metric("Walking time", f"{distance / 5000 * 60:.0f} min")
+    if short and green:
+        st.subheader("Shortest route")
+        st.metric("Distance", f"{short['distance']:.0f} m")
+        st.metric("Canopy", f"{short['canopy']:.1%}")
+
+        st.subheader("Green-aware route")
+        st.metric("Distance", f"{green['distance']:.0f} m")
+        st.metric("Canopy", f"{green['canopy']:.1%}")
+
+        detour = (
+            (green["distance"] / short["distance"] - 1) * 100
+        )
+
+        improvement = (
+            green["canopy"] - short["canopy"]
+        ) * 100
+
+        st.divider()
+        st.metric("Additional walking", f"{detour:.1f}%")
+        st.metric(
+            "Canopy improvement",
+            f"{improvement:+.1f} percentage points"
+        )
 
     if st.session_state.route_error:
         st.error(st.session_state.route_error)
 
 
-# Keep the base map simple and stable
+# ----------------------------------
+# Interactive map
+# ----------------------------------
+
 m = folium.Map(
     location=[51.475, -0.033],
-    zoom_start=15,
+    zoom_start=14,
     control_scale=True
 )
 
-# Dynamic layer containing selected points and route
-features = folium.FeatureGroup(name="Route")
+features = folium.FeatureGroup(name="Routes")
+
+# Orange = shortest distance
+for line in st.session_state.short_lines:
+    folium.PolyLine(
+        line,
+        color="#E58A38",
+        weight=7,
+        opacity=0.9,
+        tooltip="Shortest route"
+    ).add_to(features)
+
+# Green dashed = greener alternative
+for line in st.session_state.green_lines:
+    folium.PolyLine(
+        line,
+        color="#16845B",
+        weight=5,
+        opacity=0.95,
+        dash_array="10, 8",
+        tooltip="Green-aware route"
+    ).add_to(features)
 
 if st.session_state.start:
     folium.CircleMarker(
@@ -174,16 +301,6 @@ if st.session_state.end:
         tooltip="Destination"
     ).add_to(features)
 
-for coords in st.session_state.route_lines:
-    folium.PolyLine(
-        coords,
-        color="#278E71",
-        weight=6,
-        opacity=0.9
-    ).add_to(features)
-
-
-# Update map features without replacing the whole map
 st_folium(
     m,
     key="route_map",
@@ -193,3 +310,10 @@ st_folium(
     feature_group_to_add=features,
     on_change=on_map_click
 )
+
+st.caption(
+    "Canopy coverage is estimated from mapped tree canopy "
+    "within a 6-metre corridor around each street segment. "
+    "It is not a direct measurement of shade or temperature."
+)
+
