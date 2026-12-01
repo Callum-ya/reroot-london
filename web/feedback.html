@@ -1,0 +1,131 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Feedback | ReRoot London</title>
+    <link rel="stylesheet" href="style.css">
+</head>
+
+<body>
+
+    <header>
+        <nav>
+            <a class="logo" href="index.html">re<span>root.</span></a>
+
+            <div class="nav-links">
+                <a href="index.html">Home</a>
+                <a href="index.html#about">About</a>
+                <a href="feedback.html" aria-current="page">Feedback</a>
+            </div>
+        </nav>
+    </header>
+
+    <main>
+
+        <section class="feedback-section">
+
+            <p class="eyebrow">HELP SHAPE REROOT</p>
+
+            <h1>Help us <span>grow.</span></h1>
+
+            <p class="intro">
+                ReRoot is still growing. Tell us what works,
+                what doesn't, and where you would like us to put down roots next.
+            </p>
+
+            <form class="feedback-form" action="/feedback" method="POST">
+
+                <fieldset>
+                    <legend>How would you rate ReRoot?</legend>
+
+                    <div class="rating-options">
+                        <label>
+                            <input type="radio" name="rating" value="1" required>
+                            <span>1</span>
+                        </label>
+
+                        <label>
+                            <input type="radio" name="rating" value="2">
+                            <span>2</span>
+                        </label>
+
+                        <label>
+                            <input type="radio" name="rating" value="3">
+                            <span>3</span>
+                        </label>
+
+                        <label>
+                            <input type="radio" name="rating" value="4">
+                            <span>4</span>
+                        </label>
+
+                        <label>
+                            <input type="radio" name="rating" value="5">
+                            <span>5</span>
+                        </label>
+                    </div>
+
+                    <div class="rating-labels">
+                        <span>Poor</span>
+                        <span>Excellent</span>
+                    </div>
+                </fieldset>
+
+                <div class="form-group">
+                    <label for="liked">What did you like?</label>
+
+                    <textarea id="liked" name="liked"
+                        rows="3" maxlength="2000"
+                        placeholder="Tell us what worked well..."></textarea>
+                </div>
+
+                <div class="form-group">
+                    <label for="requested_features">
+                        What features would you like to see?
+                    </label>
+
+                    <textarea id="requested_features" name="requested_features"
+                        rows="3" maxlength="2000"
+                        placeholder="What would make ReRoot more useful?"></textarea>
+                </div>
+
+                <div class="form-group">
+                    <label for="next_area">Where should we next put down roots?</label>
+
+                    <input type="text" id="next_area" name="next_area"
+                        maxlength="150"
+                        placeholder="e.g. Greenwich, Bromley, Camden">
+                </div>
+
+                <div class="form-group">
+                    <label for="other_feedback">Bugs and other feedback</label>
+
+                    <textarea id="other_feedback" name="other_feedback"
+                        rows="4" maxlength="2000"
+                        placeholder="Anything else you would like us to know?"></textarea>
+                </div>
+
+                <p class="form-note">
+                    Only the rating is required.
+                    No account or personal details needed.
+                    Please do not include sensitive personal information.
+                </p>
+
+                <button type="submit" class="button">
+                    Submit feedback
+                </button>
+
+            </form>
+
+        </section>
+
+    </main>
+
+    <footer>
+        <p>ReRoot London · 2026</p>
+        <p>Walk differently.</p>
+    </footer>
+
+</body>
+</html>
