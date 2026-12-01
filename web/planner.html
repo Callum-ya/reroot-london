@@ -1,0 +1,101 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport"
+          content="width=device-width, initial-scale=1.0">
+
+    <title>Route Planner | ReRoot London</title>
+
+    <link rel="stylesheet"
+          href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css">
+
+    <link rel="stylesheet"
+          href="{{ url_for('static', filename='style.css') }}">
+</head>
+
+<body>
+
+    <header>
+        <nav>
+            <a class="logo" href="{{ url_for('home') }}">
+                re<span>root.</span>
+            </a>
+
+            <div class="nav-links">
+                <a href="{{ url_for('home') }}">Home</a>
+
+                <a href="{{ url_for('planner') }}"
+                   aria-current="page">Planner</a>
+
+                <a href="{{ url_for('home') }}#about">About</a>
+
+                <a href="{{ url_for('feedback') }}">Feedback</a>
+            </div>
+        </nav>
+    </header>
+
+    <main>
+
+        <section class="planner-section">
+
+            <p class="eyebrow">WALK DIFFERENTLY</p>
+
+            <h1>Plan your <span>walk.</span></h1>
+
+            <p class="intro">
+                Explore shorter, greener and cleaner walking
+                routes through New Cross.
+            </p>
+
+            <div class="planner-controls">
+
+                <div class="journey-status">
+                    <p id="map-status" role="status">
+                        Select your starting point on the map.
+                    </p>
+                </div>
+
+                <button id="reset-button" type="button">
+                    Reset journey
+                </button>
+
+            </div>            
+
+            <div class="map-container">
+                <div id="map"></div>
+            </div>
+
+            <section id="route-results" hidden>
+
+                <h2>Compare your routes.</h2>
+
+                <p class="results-intro">
+                    Choose the journey that works best for you.
+                </p>
+
+                <div id="route-cards" class="route-grid"></div>
+
+            </section>
+
+            <p class="availability">
+                Currently covering New Cross and the surrounding area.
+            </p>
+
+        </section>
+
+    </main>
+
+    <footer>
+        <p>ReRoot London · 2026</p>
+        <p>Walk differently.</p>
+    </footer>
+
+    <script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js">
+    </script>
+
+    <script src="{{ url_for('static', filename='planner.js') }}">
+    </script>
+
+</body>
+</html>

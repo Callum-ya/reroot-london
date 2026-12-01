@@ -252,7 +252,13 @@ footer {
 
 .rating-options input {
     position: absolute;
+    inset: 0;
+    width: 100%;
+    height: 100%;
+    margin: 0;
     opacity: 0;
+    cursor: pointer;
+    z-index: 1;
 }
 
 .rating-options span {
@@ -265,7 +271,7 @@ footer {
     transition: 0.15s ease;
 }
 
-.rating-options label:hover span {
+.rating-options label:hover input:not(:checked) + span {
     background: var(--background);
     border-color: var(--primary);
 }
@@ -351,4 +357,129 @@ footer {
     .nav-links {
         gap: 14px;
     }
+}
+
+.alert {
+    padding: 16px 20px;
+    border-radius: 8px;
+    margin: 24px 0;
+    font-size: 15px;
+}
+
+.alert.success {
+    background: #e8f3eb;
+    border: 1px solid #b9d7c3;
+    color: #245c43;
+}
+
+/* Route planner */
+
+.planner-section {
+    padding: 50px 0 70px;
+}
+
+.planner-section h1 {
+    font-size: clamp(42px, 7vw, 64px);
+}
+
+.planner-section .intro {
+    max-width: 650px;
+}
+
+.map-container {
+    border: 1px solid var(--border);
+    border-radius: 12px;
+    overflow: hidden;
+    background: var(--surface);
+}
+
+#map {
+    width: 100%;
+    height: 500px;
+}
+
+@media (max-width: 700px) {
+    .planner-section {
+        padding: 30px 0 50px;
+    }
+
+    #map {
+        height: 400px;
+    }
+
+    .nav-links {
+        flex-wrap: wrap;
+    }
+}
+
+.planner-controls {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 16px;
+    margin-bottom: 16px;
+}
+
+.journey-status p {
+    margin: 0;
+    font-size: 15px;
+    color: var(--muted);
+}
+
+#reset-button {
+    background: var(--surface);
+    color: var(--primary);
+    border: 1px solid var(--border);
+    border-radius: 8px;
+    padding: 10px 16px;
+    font: inherit;
+    font-size: 14px;
+    font-weight: 600;
+    cursor: pointer;
+}
+
+#reset-button:hover {
+    border-color: var(--primary);
+    background: var(--background);
+}
+
+/* Route comparison results */
+
+#route-results {
+    margin-top: 40px;
+}
+
+.results-intro {
+    color: var(--muted);
+}
+
+.route-distance {
+    font-size: 32px;
+    font-weight: 700;
+    letter-spacing: -1px;
+    margin: 16px 0 0;
+}
+
+.route-time {
+    color: var(--muted);
+    font-size: 14px;
+}
+
+.route-statistics {
+    margin-top: 20px;
+    padding-top: 16px;
+    border-top: 1px solid var(--border);
+}
+
+.route-stat {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    gap: 12px;
+    margin: 12px 0;
+    font-size: 14px;
+}
+
+.route-stat span {
+    color: var(--muted);
 }
